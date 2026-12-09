@@ -5,7 +5,9 @@ Systems* (JMIS). It follows the journal's
 [Information for Contributors](https://www.jmis-web.org/info-for-contributors):
 12-point Times New Roman, double-spaced, left-justified text with numbered
 pages, an anonymized manuscript, figures and tables collected at the end of the
-paper, and JMIS-style numbered references.
+paper, and JMIS-style numbered references. The same requirements appear in
+Taylor & Francis's
+[instructions for authors](https://www.tandfonline.com/action/authorSubmission?show=instructions&journalCode=mmis20).
 
 This is an unofficial template, not affiliated with JMIS or Taylor & Francis.
 Check the current guidelines before you submit.
@@ -89,11 +91,20 @@ the list needs to be alphabetized and numbered.
 
 The template doesn't enforce these:
 
-- The complete manuscript should not exceed 50 pages.
+- The complete manuscript should generally not exceed 40 pages, unless the
+  cover letter gives a persuasive justification. An online appendix can go in
+  a separate file.
 - Keep the manuscript anonymous. References to your own work may stay in the
-  reference list.
+  reference list. A survey instrument that isn't in the paper goes in a
+  separate anonymized attachment.
+- The cover letter can nominate non-conflicting reviewers.
 - Email the manuscript and the cover letter as two attachments to the
   address on the contributors page, with the subject line "JMIS Submission".
+- Taylor & Francis's checklist also asks for 3–6 keywords, a disclosure
+  (competing interests) statement, a declaration of generative AI use, and a
+  data availability statement. Put these on the title page or at the end of
+  the manuscript. `jmis-title-page` has `funding` and `acknowledgments`, and
+  any extra content after the show rule appears at the end of the title page.
 
 ## License
 
