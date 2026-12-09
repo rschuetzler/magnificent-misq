@@ -29,3 +29,14 @@
   funding: [This research was supported by the Example Foundation (grant 0000).],
   acknowledgments: [We thank the participating organizations for their time.],
 )
+
+// Anything after the show rule appears at the end of the title page, such as
+// the statements on Taylor & Francis's submission checklist.
+
+= Disclosure Statement
+
+The authors report there are no competing interests to declare.
+
+= Declaration of Generative AI Use
+
+The authors report generative AI was not used in their research or preparation of this manuscript.
