@@ -1,0 +1,6 @@
+# Bundled CSL files and the upstream file each must match byte-for-byte.
+# Pin URLs to a commit so the check is reproducible. Use "-" for legacy files
+# that predate this check (skipped, but listed so new CSL files can't sneak in).
+# path (relative to repo root)	upstream URL
+packages/magnificent-misq/apa.csl	https://raw.githubusercontent.com/citation-style-language/styles/32078ede72b9224e1ed02c546668e20ee7c75585/apa.csl
+packages/ambivalent-amcis/template/new-apa.csl	-

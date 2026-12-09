@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      packages: ${{ steps.list.outputs.packages }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: list
+        run: |
+          pkgs=$(find packages -mindepth 2 -maxdepth 2 -name typst.toml -printf '%h\n' \
+            | xargs -n1 basename | sort | jq -R . | jq -cs .)
+          echo "packages=$pkgs" >> "$GITHUB_OUTPUT"
+
+  check:
+    needs: discover
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.discover.outputs.packages) }}
+    name: check (${{ matrix.package }})
+    steps:
+      - uses: actions/checkout@v6
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      - name: Install fonts
+        run: |
+          echo ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula select true | sudo debconf-set-selections
+          sudo apt-get update -q && sudo apt-get install -yq ttf-mscorefonts-installer
+      - name: Check package
+        run: scripts/check.sh "${{ matrix.package }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.package }}-pdf
+          path: build/out/*.pdf
+          if-no-files-found: ignore
+          retention-days: 7

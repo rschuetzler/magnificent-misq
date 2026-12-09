@@ -1,0 +1,99 @@
+name: Release
+
+# Push a tag named <package>-v<version> (make release PKG=...) to check the
+# package, attach a zip to a GitHub release, and open the typst/packages PR.
+# Run manually (Actions > Release > Run workflow) for a dry run.
+#
+# Requires the REGISTRY_TOKEN secret: a classic personal access token from the
+# account that owns the typst-packages fork, with `public_repo` and `workflow`
+# scopes. See README.md ("One-time setup").
+
+on:
+  push:
+    tags: ['*-v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Package directory name (e.g. jovial-jmis)
+        required: true
+      dry-run:
+        description: Show what would be submitted without pushing anything
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Resolve package and version
+        env:
+          INPUT_PACKAGE: ${{ inputs.package }}
+          INPUT_DRY_RUN: ${{ inputs.dry-run }}
+        run: |
+          source scripts/lib.sh
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            tag="$GITHUB_REF_NAME"
+            name="${tag%-v*}"; version="${tag##*-v}"
+            load_pkg "$name"
+            [[ "$PKG_VERSION" == "$version" ]] \
+              || die "tag $tag does not match packages/$name/typst.toml version $PKG_VERSION"
+            # Annotated tag message = release notes (checkout leaves a lightweight ref).
+            git fetch --quiet --force origin "refs/tags/$tag:refs/tags/$tag"
+            notes="$(git tag -l --format='%(contents)' "$tag")"
+            dry_run=""
+          else
+            load_pkg "$INPUT_PACKAGE"
+            tag="$PKG_NAME-v$PKG_VERSION"
+            notes=""
+            [[ "$INPUT_DRY_RUN" == "true" ]] && dry_run=1 || dry_run=""
+          fi
+          # Later steps read these from the environment rather than expression syntax.
+          {
+            echo "PKG=$PKG_NAME"
+            echo "VERSION=$PKG_VERSION"
+            echo "TAG=$tag"
+            echo "DRY_RUN=$dry_run"
+            echo "NOTES<<__NOTES__"; echo "$notes"; echo "__NOTES__"
+          } >> "$GITHUB_ENV"
+
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      - name: Install fonts
+        run: |
+          echo ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula select true | sudo debconf-set-selections
+          sudo apt-get update -q && sudo apt-get install -yq ttf-mscorefonts-installer
+
+      - name: Check package
+        run: scripts/check.sh "$PKG"
+
+      - name: Build release archive
+        run: |
+          (cd "build/packages/preview/$PKG/$VERSION" && zip -qr "$GITHUB_WORKSPACE/$PKG-$VERSION.zip" .)
+
+      - name: Create GitHub release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" "$PKG-$VERSION.zip" \
+            --title "$PKG $VERSION" --notes "${NOTES:-Release $VERSION}"
+
+      - name: Submit to Typst Universe
+        env:
+          GH_TOKEN: ${{ secrets.REGISTRY_TOKEN || github.token }}
+          HAS_REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN != '' }}
+        run: |
+          if [[ -z "$DRY_RUN" && "$HAS_REGISTRY_TOKEN" != "true" ]]; then
+            echo "::error::REGISTRY_TOKEN secret is not set; see README.md (One-time setup)"
+            exit 1
+          fi
+          scripts/publish.sh "$PKG"
