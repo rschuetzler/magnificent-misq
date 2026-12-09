@@ -11,7 +11,7 @@ jobs:
     outputs:
       packages: ${{ steps.list.outputs.packages }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - id: list
         run: |
           pkgs=$(find packages -mindepth 2 -maxdepth 2 -name typst.toml -printf '%h\n' \
@@ -27,7 +27,7 @@ jobs:
         package: ${{ fromJSON(needs.discover.outputs.packages) }}
     name: check (${{ matrix.package }})
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
       - name: Install fonts
         run: |
