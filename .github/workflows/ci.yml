@@ -30,7 +30,9 @@ jobs:
       - uses: actions/checkout@v6
       - uses: jdx/mise-action@v2
       - name: Install fonts
-        run: sudo apt-get update -q && sudo apt-get install -yq fonts-liberation
+        run: |
+          echo ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula select true | sudo debconf-set-selections
+          sudo apt-get update -q && sudo apt-get install -yq ttf-mscorefonts-installer
       - name: Check package
         run: scripts/check.sh "${{ matrix.package }}"
       - uses: actions/upload-artifact@v4

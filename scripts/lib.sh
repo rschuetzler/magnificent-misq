@@ -8,6 +8,11 @@ PACKAGE_PATH="$BUILD_DIR/packages"   # local registry: <ns>/<name>/<version>/
 # shellcheck source=config.sh
 source "$REPO_ROOT/scripts/config.sh"
 
+# Fonts fetched by fonts.sh (Times New Roman) for machines without them.
+if [[ -d "$REPO_ROOT/fonts" ]]; then
+  export TYPST_FONT_PATHS="$REPO_ROOT/fonts${TYPST_FONT_PATHS:+:$TYPST_FONT_PATHS}"
+fi
+
 die()  { echo "error: $*" >&2; exit 1; }
 info() { echo "==> $*"; }
 warn() { echo "warning: $*" >&2; }

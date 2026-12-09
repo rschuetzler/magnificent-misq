@@ -3,7 +3,7 @@
 SHELL := /bin/bash
 PKGS  := $(notdir $(patsubst %/typst.toml,%,$(wildcard packages/*/typst.toml)))
 
-.PHONY: help list check check-all stage thumbnail bump release publish publish-dry clean
+.PHONY: help list fonts check check-all stage thumbnail bump release publish publish-dry clean
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -11,6 +11,9 @@ help: ## Show available targets
 
 list: ## List packages and their versions
 	@for p in $(PKGS); do printf "%-20s %s\n" $$p "$$(grep -m1 '^version' packages/$$p/typst.toml | cut -d'"' -f2)"; done
+
+fonts: ## Download Times New Roman into fonts/ (for Linux machines without it)
+	@scripts/fonts.sh
 
 check: ## Lint, compile, init-test and package-check one package (PKG=...)
 	@scripts/check.sh $(PKG)
