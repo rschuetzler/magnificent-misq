@@ -1,0 +1,4 @@
+# Toolchain for building and checking the packages (also used by CI via mise-action).
+[tools]
+typst = "0.15.1"
+oxipng = "10.2.1"

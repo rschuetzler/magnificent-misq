@@ -1,60 +1,40 @@
+# Typst IS journal templates. See README.md ("Maintaining") for the workflow.
+# Most targets take PKG=<package directory name>, e.g. PKG=jovial-jmis.
 SHELL := /bin/bash
-.ONESHELL:
+PKGS  := $(notdir $(patsubst %/typst.toml,%,$(wildcard packages/*/typst.toml)))
 
-# ============================================================
-# Configuration — change these lines for another project
-# ============================================================
-PKG_NAME    := magnificent-misq
-GITHUB_USER := rschuetzler
-FORK_REPO   := https://github.com/$(GITHUB_USER)/typst-packages.git
-
-# Derived — do not edit
-PKG_VERSION := $(shell grep '^version' typst.toml | sed 's/version = "\(.*\)"/\1/')
-BRANCH_NAME := $(PKG_NAME)-$(PKG_VERSION)
-PKG_DIR     := packages/preview/$(PKG_NAME)/$(PKG_VERSION)
-
-# Files to include in the package (explicit list)
-PKG_FILES   := misq.typ apa.csl typst.toml thumbnail.png LICENSE README.md
-PKG_DIRS    := template
-
-.PHONY: help thumbnail publish clean
+.PHONY: help list check check-all stage thumbnail bump release publish publish-dry clean
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
+	@echo "  packages:    $(PKGS)"
 
-thumbnail: ## Generate thumbnail.png from template first page
-	typst compile --format png --ppi 250 --pages 1 --root . template/main.typ thumbnail.png
-	@echo "Generated thumbnail.png"
-	@ls -lh thumbnail.png
+list: ## List packages and their versions
+	@for p in $(PKGS); do printf "%-20s %s\n" $$p "$$(grep -m1 '^version' packages/$$p/typst.toml | cut -d'"' -f2)"; done
 
-publish: thumbnail ## Publish package to typst-packages fork (sparse clone, copy files, commit, push)
-	@set -euo pipefail; \
-	command -v typst >/dev/null 2>&1 || { echo "Error: typst CLI not found. Install from https://github.com/typst/typst"; exit 1; }; \
-	command -v git >/dev/null 2>&1 || { echo "Error: git not found."; exit 1; }; \
-	echo "Publishing: $(PKG_NAME) $(PKG_VERSION)"; \
-	echo "Branch:     $(BRANCH_NAME)"; \
-	echo "Directory:  $(PKG_DIR)"; \
-	WORK_DIR=$$(mktemp -d); \
-	echo "Working in: $$WORK_DIR"; \
-	git clone --filter=blob:none --sparse --depth 1 "$(FORK_REPO)" "$$WORK_DIR"; \
-	cd "$$WORK_DIR"; \
-	git sparse-checkout set "packages/preview/$(PKG_NAME)"; \
-	git checkout -b "$(BRANCH_NAME)"; \
-	mkdir -p "$(PKG_DIR)"; \
-	for f in $(PKG_FILES); do \
-		cp "$(CURDIR)/$$f" "$(PKG_DIR)/$$f"; \
-	done; \
-	mkdir -p "$(PKG_DIR)/template"; \
-	cp "$(CURDIR)/template/main.typ" "$(CURDIR)/template/references.bib" "$(PKG_DIR)/template/"; \
-	git add "$(PKG_DIR)"; \
-	git commit -m "Add $(PKG_NAME) $(PKG_VERSION)"; \
-	git push origin "$(BRANCH_NAME)"; \
-	echo ""; \
-	echo "Branch pushed to fork: $(BRANCH_NAME)"; \
-	echo "Working directory: $$WORK_DIR"; \
-	echo ""; \
-	echo "Create PR at: https://github.com/typst/packages/compare/main...$(GITHUB_USER):typst-packages:$(BRANCH_NAME)"
+check: ## Lint, compile, init-test and package-check one package (PKG=...)
+	@scripts/check.sh $(PKG)
 
-clean: ## Remove generated thumbnail.png
-	rm -f thumbnail.png
-	@echo "Removed thumbnail.png"
+check-all: ## Run check on every package
+	@set -e; for p in $(PKGS); do scripts/check.sh $$p; done
+
+stage: ## Copy a package into build/packages for local compiles (PKG=...)
+	@scripts/stage.sh $(PKG)
+
+thumbnail: ## Regenerate a package's thumbnail.png (PKG=...)
+	@scripts/thumbnail.sh $(PKG)
+
+bump: ## Set a new version everywhere (PKG=... V=x.y.z)
+	@scripts/bump.sh $(PKG) $(V)
+
+release: ## Tag and push <pkg>-v<version> from main; CI opens the Universe PR (PKG=... [NOTES="..."])
+	@NOTES="$(NOTES)" scripts/release.sh $(PKG)
+
+publish: ## Open the Universe PR from this machine instead of CI (PKG=... [NOTES="..."])
+	@scripts/check.sh $(PKG) && NOTES="$(NOTES)" scripts/publish.sh $(PKG)
+
+publish-dry: ## Show what publish would push and the PR body, without pushing (PKG=...)
+	@scripts/stage.sh $(PKG) >/dev/null && DRY_RUN=1 NOTES="$(NOTES)" scripts/publish.sh $(PKG)
+
+clean: ## Remove build outputs
+	rm -rf build/
