@@ -8,6 +8,7 @@ package on [Typst Universe](https://typst.app/universe/).
 |-------|---------|---------|--------|
 | MIS Quarterly | [`magnificent-misq`](https://typst.app/universe/package/magnificent-misq) | 0.1.0 | [`packages/magnificent-misq`](packages/magnificent-misq) |
 | Americas Conference on Information Systems (AMCIS) | [`ambivalent-amcis`](https://typst.app/universe/package/ambivalent-amcis) | 0.1.1 | [`packages/ambivalent-amcis`](packages/ambivalent-amcis) |
+| Journal of Management Information Systems | [`jovial-jmis`](https://typst.app/universe/package/jovial-jmis) | 0.1.0 (pending) | [`packages/jovial-jmis`](packages/jovial-jmis) |
 
 ## Using a template
 
